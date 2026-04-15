@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>勉強モンスターゲット！📚✨</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      color: #eee;
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    h1 {
+      text-align: center;
+      font-size: 1.6em;
+      color: #ffd700;
+      text-shadow: 0 0 16px #ff8c00;
+      margin: 14px 0 4px;
+    }
+    .subtitle {
+      text-align: center;
+      color: #aaa;
+      font-size: 0.85em;
+      margin-bottom: 18px;
+    }
+    .wrap {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* スコア・ステータス */
+    .status-bar {
+      display: flex;
+      justify-content: space-around;
+      background: #1a1a3e;
+      border: 1px solid #3a3a6e;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.9em;
+    }
+    .status-item { text-align: center; }
+    .status-val { font-size: 1.4em; font-weight: bold; color: #ffd700; }
+    .status-lbl { color: #888; font-size: 0.75em; }
+
+    /* 問題パネル */
+    .question-panel {
+      background: #1a1a3e;
+      border: 2px solid #3a3a6e;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      min-height: 140px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+    }
+    .q-label { color: #888; font-size: 0.8em; }
+    .q-text {
+      font-size: 1.25em;
+      color: #fff;
+      font-weight: bold;
+      line-height: 1.5;
+    }
+    .q-hint { color: #60a5fa; font-size: 0.8em; }
+
+    /* 入力 */
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+    #answer-input {
+      flex: 1;
+      background: #0d0d2e;
+      border: 2px solid #3a3a6e;
+      border-radius: 8px;
+      color: #fff;
+      padding: 10px 14px;
+      font-size: 1em;
+      font-family: inherit;
+    }
+    #answer-input:focus { outline: none; border-color: #ffd700; }
+    .submit-btn {
+      background: linear-gradient(90deg, #7c3aed, #4f46e5);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 1em;
+      font-weight: bold;
+      padding: 10px 20px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .submit-btn:hover { opacity: 0.85; }
+
+    /* フィードバック */
+    .feedback {
+      text-align: center;
+      font-size: 1.1em;
+      font-weight: bold;
+      min-height: 28px;
+      transition: all 0.3s;
+    }
+    .feedback.ok { color: #4ade80; }
+    .feedback.ng { color: #f87171; }
+
+    /* モンスターゲット演出 */
+    .monster-get {
+      background: linear-gradient(135deg, #1a3a1a, #0f3460);
+      border: 2px solid #22c55e;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      display: none;
+      animation: popIn 0.4s ease;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .monster-emoji { font-size: 3.5em; margin: 8px 0; }
+    .monster-name { font-size: 1.3em; font-weight: bold; color: #ffd700; }
+    .monster-rarity { font-size: 0.85em; margin-top: 4px; }
+    .rarity-Common { color: #9ca3af; }
+    .rarity-Rare { color: #60a5fa; }
+    .rarity-Epic { color: #c084fc; }
+    .rarity-Legendary { color: #fbbf24; }
+
+    /* 図鑑 */
+    .collection-panel {
+      background: #1a1a3e;
+      border: 2px solid #3a3a6e;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .collection-panel h2 {
+      color: #ffd700;
+      font-size: 1em;
+      margin-bottom: 10px;
+    }
+    .collection-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .monster-card {
+      background: #0d0d2e;
+      border: 1px solid #3a3a6e;
+      border-radius: 8px;
+      padding: 8px 12px;
+      text-align: center;
+      font-size: 0.82em;
+      animation: popIn 0.3s ease;
+      min-width: 80px;
+    }
+    .monster-card .mc-emoji { font-size: 1.6em; }
+    .monster-card .mc-name { color: #ddd; margin-top: 2px; font-size: 0.85em; }
+    .monster-card .mc-rarity { font-size: 0.75em; margin-top: 1px; }
+
+    /* 次の問題ボタン */
+    .next-btn {
+      background: linear-gradient(90deg, #1d4ed8, #0ea5e9);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-size: 1em;
+      font-weight: bold;
+      padding: 12px;
+      cursor: pointer;
+      width: 100%;
+      display: none;
+    }
+    .next-btn:hover { opacity: 0.9; }
+
+    /* ゲームクリア */
+    .clear-panel {
+      background: linear-gradient(135deg, #14532d, #1e3a5f);
+      border: 2px solid #22c55e;
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+      display: none;
+    }
+    .clear-panel h2 { color: #ffd700; font-size: 1.4em; margin-bottom: 8px; }
+    .clear-panel p { color: #ccc; margin: 6px 0; }
+    .restart-btn {
+      margin-top: 14px;
+      background: #7c3aed;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 1em;
+      padding: 10px 24px;
+      cursor: pointer;
+    }
+
+    footer {
+      text-align: center;
+      color: #4b5563;
+      font-size: 0.75em;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <h1>📚 勉強モンスターゲット！✨</h1>
+  <p class="subtitle">問題を解いてモンスターをゲットしよう！</p>
+
+  <div class="wrap">
+    <!-- ステータスバー -->
+    <div class="status-bar">
+      <div class="status-item">
+        <div class="status-val" id="score">0</div>
+        <div class="status-lbl">正解数</div>
+      </div>
+      <div class="status-item">
+        <div class="status-val" id="monsters-count">0</div>
+        <div class="status-lbl">ゲットしたモンスター</div>
+      </div>
+      <div class="status-item">
+        <div class="status-val" id="remaining">0</div>
+        <div class="status-lbl">残り問題</div>
+      </div>
+    </div>
+
+    <!-- 問題パネル -->
+    <div class="question-panel" id="question-panel">
+      <div class="q-label">📖 問題</div>
+      <div class="q-text" id="q-text">ゲームを読み込み中...</div>
+      <div class="q-hint" id="q-hint"></div>
+      <div class="input-row">
+        <input id="answer-input" type="text" placeholder="答えを入力してください" autocomplete="off" />
+        <button class="submit-btn" onclick="checkAnswer()">答える！</button>
+      </div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+
+    <!-- モンスターゲット演出 -->
+    <div class="monster-get" id="monster-get">
+      <div style="color:#4ade80;font-size:0.9em;margin-bottom:4px;">🎉 新しいモンスターをゲット！</div>
+      <div class="monster-emoji" id="get-emoji"></div>
+      <div class="monster-name" id="get-name"></div>
+      <div class="monster-rarity" id="get-rarity"></div>
+    </div>
+
+    <!-- 次の問題ボタン -->
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">➡️ 次の問題へ</button>
+
+    <!-- ゲームクリア -->
+    <div class="clear-panel" id="clear-panel">
+      <h2>🏆 全問クリア！おめでとう！</h2>
+      <p id="clear-score"></p>
+      <p id="clear-monsters"></p>
+      <button class="restart-btn" onclick="restartGame()">🔄 もう一度プレイ</button>
+    </div>
+
+    <!-- モンスター図鑑 -->
+    <div class="collection-panel">
+      <h2>🗂️ ゲットしたモンスター図鑑</h2>
+      <div class="collection-grid" id="collection-grid">
+        <span style="color:#4b5563;font-size:0.85em;">まだモンスターがいません。問題を解いてゲットしよう！</span>
+      </div>
+    </div>
+  </div>
+
+  <footer>Made with ❤️ by ケン 🐕 &amp; レクス 🦁 | 勉強モンスターゲット v1.0</footer>
+
+<script>
+// =====================
+// データ定義
+// =====================
+const questionsData = [
+  { text: "日本の首都は？", answer: "東京", hint: "ひらがなでもOK" },
+  { text: "1 + 1 は？", answer: "2", hint: "数字で答えてね" },
+  { text: "地球は太陽系の何番目の惑星？", answer: "3", hint: "数字で答えてね" },
+  { text: "英語で「こんにちは」は？", answer: "hello", hint: "英語で答えてね" },
+  { text: "化学記号で水は？", answer: "h2o", hint: "小文字でOK（H2O）" },
+  { text: "日本で一番高い山は？", answer: "富士山", hint: "漢字でもひらがなでも" },
+  { text: "りんごは英語で？", answer: "apple", hint: "英語で答えてね" },
+  { text: "5 × 6 は？", answer: "30", hint: "数字で答えてね" },
+  { text: "人間の体で一番大きな骨は？", answer: "大腿骨", hint: "「だいたいこつ」" },
+  { text: "虹は何色？（数字で）", answer: "7", hint: "数字で答えてね" },
+  { text: "太陽系最大の惑星は？", answer: "木星", hint: "漢字で答えてね" },
+  { text: "水が沸騰する温度は何度？（℃）", answer: "100", hint: "数字で答えてね" },
+];
+
+const monstersData = [
+  { name: "スライム", emoji: "🟢", rarity: "Common" },
+  { name: "ゴブリン", emoji: "👺", rarity: "Common" },
+  { name: "コウモリ", emoji: "🦇", rarity: "Common" },
+  { name: "ガーゴイル", emoji: "🗿", rarity: "Common" },
+  { name: "オオカミ", emoji: "🐺", rarity: "Common" },
+  { name: "フェニックス", emoji: "🦅", rarity: "Rare" },
+  { name: "ユニコーン", emoji: "🦄", rarity: "Rare" },
+  { name: "グリフォン", emoji: "🦁", rarity: "Rare" },
+  { name: "ミノタウロス", emoji: "🐂", rarity: "Rare" },
+  { name: "ドラゴン", emoji: "🐉", rarity: "Epic" },
+  { name: "キメラ", emoji: "🔥", rarity: "Epic" },
+  { name: "タイタン", emoji: "⚡", rarity: "Epic" },
+  { name: "神竜", emoji: "✨", rarity: "Legendary" },
+];
+
+// =====================
+// ゲーム状態
+// =====================
+let questions = [];
+let collected = [];
+let score = 0;
+let currentQuestion = null;
+let answered = false;
+
+// =====================
+// 初期化
+// =====================
+function init() {
+  questions = shuffle([...questionsData]);
+  collected = [];
+  score = 0;
+  answered = false;
+  document.getElementById('collection-grid').innerHTML =
+    '<span style="color:#4b5563;font-size:0.85em;">まだモンスターがいません。問題を解いてゲットしよう！</span>';
+  document.getElementById('monster-get').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'none';
+  document.getElementById('clear-panel').style.display = 'none';
+  document.getElementById('question-panel').style.display = 'flex';
+  document.getElementById('answer-input').disabled = false;
+  updateStatus();
+  loadQuestion();
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function updateStatus() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('monsters-count').textContent = collected.length;
+  document.getElementById('remaining').textContent = questions.length;
+}
+
+function loadQuestion() {
+  if (questions.length === 0) {
+    showClear();
+    return;
+  }
+  currentQuestion = questions.shift();
+  answered = false;
+  document.getElementById('q-text').textContent = currentQuestion.text;
+  document.getElementById('q-hint').textContent = `💡 ヒント: ${currentQuestion.hint}`;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('answer-input').value = '';
+  document.getElementById('answer-input').disabled = false;
+  document.getElementById('answer-input').focus();
+  document.getElementById('monster-get').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'none';
+  updateStatus();
+}
+
+// =====================
+// 回答チェック
+// =====================
+function checkAnswer() {
+  if (answered) return;
+  const input = document.getElementById('answer-input').value.trim().toLowerCase();
+  if (!input) return;
+
+  const correct = currentQuestion.answer.toLowerCase();
+  const fb = document.getElementById('feedback');
+
+  if (input === correct) {
+    answered = true;
+    score++;
+    fb.textContent = '🎉 正解！モンスターをゲット！';
+    fb.className = 'feedback ok';
+    document.getElementById('answer-input').disabled = true;
+
+    // モンスターゲット
+    const monster = getRandomMonster();
+    collected.push(monster);
+    showMonsterGet(monster);
+    addToCollection(monster);
+    updateStatus();
+
+    if (questions.length === 0) {
+      setTimeout(showClear, 2000);
+    } else {
+      document.getElementById('next-btn').style.display = 'block';
+    }
+  } else {
+    fb.textContent = '😢 残念、不正解… もう一度！';
+    fb.className = 'feedback ng';
+    document.getElementById('answer-input').value = '';
+    document.getElementById('answer-input').focus();
+    // ぶるぶる
+    document.getElementById('answer-input').style.animation = 'none';
+    setTimeout(() => {
+      document.getElementById('answer-input').style.animation = '';
+    }, 10);
+  }
+}
+
+function getRandomMonster() {
+  // レアリティ重み付き
+  const weights = { Common: 50, Rare: 30, Epic: 15, Legendary: 5 };
+  const pool = monstersData.filter(m => {
+    return Math.random() * 100 < weights[m.rarity];
+  });
+  const list = pool.length ? pool : monstersData;
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function showMonsterGet(monster) {
+  document.getElementById('get-emoji').textContent = monster.emoji;
+  document.getElementById('get-name').textContent = monster.name;
+  const rarityEl = document.getElementById('get-rarity');
+  rarityEl.textContent = `レア度: ${monster.rarity}`;
+  rarityEl.className = `monster-rarity rarity-${monster.rarity}`;
+  document.getElementById('monster-get').style.display = 'block';
+  confetti();
+}
+
+function addToCollection(monster) {
+  const grid = document.getElementById('collection-grid');
+  if (collected.length === 1) grid.innerHTML = '';
+  const card = document.createElement('div');
+  card.className = 'monster-card';
+  card.innerHTML = `
+    <div class="mc-emoji">${monster.emoji}</div>
+    <div class="mc-name">${monster.name}</div>
+    <div class="mc-rarity rarity-${monster.rarity}">${monster.rarity}</div>
+  `;
+  grid.appendChild(card);
+}
+
+function nextQuestion() {
+  loadQuestion();
+}
+
+function showClear() {
+  document.getElementById('question-panel').style.display = 'none';
+  document.getElementById('monster-get').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'none';
+  document.getElementById('clear-panel').style.display = 'block';
+  document.getElementById('clear-score').textContent = `✅ 正解数: ${score} / ${questionsData.length}`;
+  document.getElementById('clear-monsters').textContent = `🎁 ゲットしたモンスター: ${collected.length}体`;
+  confetti(30);
+}
+
+function restartGame() {
+  init();
+}
+
+// =====================
+// 演出
+// =====================
+function confetti(count = 15) {
+  const emojis = ['✨','🌟','🎉','🎊','⭐','🎁','💫','🐉','🦄'];
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      el.style.cssText = `position:fixed;font-size:2em;pointer-events:none;z-index:9999;
+        left:${Math.random()*90}vw;top:${10 + Math.random()*70}vh;
+        animation:fadeOut 1.4s forwards;`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1500);
+    }, i * 60);
+  }
+}
+
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes fadeOut {
+    0% { opacity:1; transform:scale(1) }
+    100% { opacity:0; transform:scale(1.5) translateY(-40px) }
+  }
+`;
+document.head.appendChild(style);
+
+// Enterキー対応
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('answer-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') checkAnswer();
+  });
+  init();
+});
+</script>
+</body>
+</html>
